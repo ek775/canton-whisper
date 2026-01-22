@@ -1,0 +1,31 @@
+[project]
+name = "canton-whisper"
+version = "0.1.0"
+description = "A Cantonese speech-to-text model based on OpenAI's Whisper."
+authors = [
+    { name = "Eliot Kmiec", email = "ekmiec@luc.edu" }
+]
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+
+dependencies = [
+    "torch",
+    "torchaudio",
+    "transformers",
+    "datasets",
+    "pandas",
+    "numpy",
+    "jiwer",
+    "tqdm",
+    "seaborn",
+    "matplotlib",
+    "scikit-learn",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
