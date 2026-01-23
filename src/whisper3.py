@@ -1,25 +1,32 @@
 import torch
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
-from datasets import load_dataset
 
 
-device = "cuda:0" if torch.cuda.is_available() else "cpu"
-torch_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+def get_whisper_model(model_name="openai/whisper-large-v3", use_gpu=True) -> pipeline:
+    """
+    Loads the Whisper model and returns a Hugging Face pipeline for automatic speech recognition.
+    Args:
+        model_name (str): The name of the pre-trained Whisper model to load.
+        use_gpu (bool): Whether to use GPU if available.
+    Returns:
+        pipeline: A Hugging Face pipeline for automatic speech recognition.
+    """
+    device = "cuda:0" if torch.cuda.is_available() and use_gpu else "cpu"
+    torch_dtype = torch.float16 if torch.cuda.is_available() and use_gpu else torch.float32
 
-model_id = "openai/whisper-large-v3"
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(
+        model_name, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
+    )
+    model.to(device)
 
-model = AutoModelForSpeechSeq2Seq.from_pretrained(
-    model_id, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
-)
-model.to(device)
+    processor = AutoProcessor.from_pretrained(model_name)
+    pipe = pipeline(
+        "automatic-speech-recognition",
+        model=model,
+        tokenizer=processor.tokenizer,
+        feature_extractor=processor.feature_extractor,
+        torch_dtype=torch_dtype,
+        device=device,
+    )
 
-processor = AutoProcessor.from_pretrained(model_id)
-
-pipe = pipeline(
-    "automatic-speech-recognition",
-    model=model,
-    tokenizer=processor.tokenizer,
-    feature_extractor=processor.feature_extractor,
-    torch_dtype=torch_dtype,
-    device=device,
-)
+    return pipe
