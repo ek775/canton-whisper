@@ -1,27 +1,112 @@
-from datasets import load_dataset
+from datasets import Dataset
 from dotenv import load_dotenv
-import os
+import os, json, requests
+from typing import Dict, Any, Iterator
+from tqdm import tqdm
+from pprint import pprint
 
 load_dotenv()  # Load environment variables from .env file
 
 
-def load_data(dataset_name="ASLP-lab/WenetSpeech-Yue") -> dict:
+def get_audio_file(json_obj: Dict[str, Any]) -> bytes:
     """
-    Loads a huggingface dataset with authentication token from environment variables.
-    Args:
-        dataset_name (str): The name of the dataset to load.
-    Returns:
-        dict: A dictionary containing the `train`, `validation`, and `test` datasets.
+    Look up the audio "link" in the JSON object, and download the audio file if possible.
     """
 
-    auth_token = os.getenv("HF_TOKEN")
+    link = json_obj.get("link")
+    if link:
+        response = requests.get(link)
+        if response.status_code == 200:
+            return response.content  # Return audio file content
+        else:
+            raise Exception(f"Failed to download audio file from {link}")
+    else:
+        raise Exception("No audio link found in the JSON object")
     
-    train_data = load_dataset(dataset_name, split="train", token=auth_token)
-    val_data = load_dataset(dataset_name, split="validation", token=auth_token)
-    test_data = load_dataset(dataset_name, split="test", token=auth_token)
 
-    return {
-        "train": train_data,
-        "validation": val_data,
-        "test": test_data,
-    }
+def format_data(json_obj) -> Dict[str, Any]:
+    """
+    Formats a JSON object into a flat dictionary suitable for dataset entry.
+    Args:
+        json_obj (Dict[str, Any]): A JSON object containing data.
+    Returns:
+        Dict[str, Any]: A flat dictionary with column names.
+    """
+    new_obj = {}
+    for k, v in json_obj.items():
+        if isinstance(v, dict):
+            # Unpack nested dict into parent
+            for sub_k, sub_v in v.items():
+                new_obj[sub_k] = sub_v
+        else:
+            new_obj[k] = v
+    return new_obj
+
+
+def read_jsonl(file_path: str) -> Iterator[Dict[str, Any]]:
+    """
+    Reads a JSONL file and yields JSON objects one at a time.
+    Args:
+        file_path (str): Path to the JSONL file.
+    Yields:
+        Dict[str, Any]: A JSON object from each line.
+    """
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line in tqdm(f, desc="Reading JSONL file"):
+            obj = json.loads(line)
+            yield obj
+
+
+def filter_sampling_rate(json_obj: Dict[str, Any], target_rate: int = 16000) -> bool:    
+    """
+    Filters JSON objects based on the audio sampling rate.
+    Args:
+        json_obj (Dict[str, Any]): A JSON object containing data.
+        target_rate (int): The desired sampling rate.
+    Returns:
+        bool: True if the audio sampling rate matches the target rate, False otherwise.
+    """
+    spq = json_obj.get("sampling_rate")
+    if spq and int(spq) == target_rate:
+        return True
+    else:
+        return False
+
+
+def load_data(file="data/wenetspeech_yue_meta.jsonl") -> Iterator[Dict[str, Any]]:
+    """
+    Loads dataset from a local JSONL file and converts it to Hugging Face DatasetDict.
+    Args:
+        file (str): Path to the JSONL file.
+    Returns:
+        DatasetDict: A Hugging Face DatasetDict containing the loaded data.
+    """
+    for obj in read_jsonl(file):
+
+        formatted_obj = format_data(obj)
+
+        if not filter_sampling_rate(formatted_obj, target_rate=16000):
+            continue
+
+        # try to get audio file from URL
+        try:
+            audio = get_audio_file(formatted_obj)
+        except Exception as e:
+            print(f"Error downloading audio: {e}")
+            continue
+  
+        formatted_obj["audio"] = audio
+        
+        yield formatted_obj
+
+
+
+if __name__ == "__main__":
+    print("Constructing_dataset...")
+    dataset = Dataset.from_generator(load_data)
+    print("===> Dataset created successfully.")
+    print("Uploading to Hugging Face Hub...")
+    hf_token = os.getenv("HF_TOKEN")
+    if hf_token and dataset:
+        dataset.push_to_hub("wenetspeech_yue_sampled", token=hf_token)
+    print("===> Dataset uploaded successfully.")

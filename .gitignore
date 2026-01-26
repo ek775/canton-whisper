@@ -207,3 +207,4 @@ marimo/_lsp/
 __marimo__/
 
 .github/
+data/wenetspeech_yue_meta*

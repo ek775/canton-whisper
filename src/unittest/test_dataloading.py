@@ -26,7 +26,6 @@ class TestDataLoader(unittest.TestCase):
     @unittest.skipUnless(os.getenv("RUN_INTEGRATION_TESTS"), "Integration test - requires HF_TOKEN and network access")
     def test_load_data_default_dataset(self):
         """Test that load_data function loads the default dataset from HuggingFace and returns a functional dataloader."""
-        # Load the default dataset
         datasets = load_data()
         
         # Verify the function returns a dictionary with expected keys
@@ -92,7 +91,7 @@ class TestDataLoader(unittest.TestCase):
         mock_test_dataset.__len__ = MagicMock(return_value=30)
         
         # Configure mock to return different datasets for different splits
-        def load_dataset_side_effect(dataset_name, split=None, token=None):
+        def load_dataset_side_effect(dataset_name, split=None, token=None, streaming=True, num_proc=1):
             if split == "train":
                 return mock_train_dataset
             elif split == "validation":
@@ -108,12 +107,13 @@ class TestDataLoader(unittest.TestCase):
         # Verify load_dataset was called correctly
         self.assertEqual(mock_load_dataset.call_count, 3, "load_dataset should be called 3 times")
         
-        # Verify the correct dataset name and token were used
+        # Verify the correct dataset name, token, and streaming parameter were used
         calls = mock_load_dataset.call_args_list
         for call in calls:
             args, kwargs = call
             self.assertEqual(args[0], "ASLP-lab/WenetSpeech-Yue", "Should use default dataset name")
             self.assertEqual(kwargs.get('token'), "fake_token", "Should pass the HF token")
+            self.assertEqual(kwargs.get('streaming'), True, "Should default to streaming=True")
         
         # Verify return structure
         self.assertIsInstance(datasets, dict)
@@ -125,42 +125,6 @@ class TestDataLoader(unittest.TestCase):
         train_dataloader = DataLoader(datasets["train"], batch_size=2)
         self.assertIsNotNone(train_dataloader, "Should be able to create DataLoader from train dataset")
     
-    def test_dataset_length(self):
-        """Test dataset returns correct length."""
-        pass
-    
-    def test_dataset_getitem(self):
-        """Test dataset __getitem__ returns correct data format."""
-        pass
-    
-    def test_dataloader_batch_size(self):
-        """Test dataloader returns correct batch sizes."""
-        pass
-    
-    def test_dataloader_collate_function(self):
-        """Test custom collate function if implemented."""
-        pass
-    
-    def test_data_preprocessing(self):
-        """Test data preprocessing steps are applied correctly."""
-        pass
-    
-    def test_data_augmentation(self):
-        """Test data augmentation if implemented."""
-        pass
-    
-    def test_invalid_file_path(self):
-        """Test dataset handles invalid file paths appropriately."""
-        pass
-    
-    def test_empty_dataset(self):
-        """Test handling of empty datasets."""
-        pass
-    
-    def test_data_type_consistency(self):
-        """Test returned tensors have correct dtypes."""
-        pass
-
 
 if __name__ == '__main__':
     unittest.main()

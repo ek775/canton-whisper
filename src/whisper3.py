@@ -1,8 +1,11 @@
 import torch
-from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
+from transformers import WhisperFeatureExtractor, WhisperTokenizer, WhisperProcessor,\
+     WhisperForConditionalGeneration, pipeline
 
 
-def get_whisper_pipe(model_name="openai/whisper-large-v3", use_gpu=True) -> pipeline:
+default_model_name = "openai/whisper-large-v3"
+
+def get_whisper_pipe(model_name=default_model_name, use_gpu=False) -> pipeline:
     """
     Loads the Whisper model and returns a Hugging Face pipeline for automatic speech recognition.
     Args:
@@ -14,12 +17,12 @@ def get_whisper_pipe(model_name="openai/whisper-large-v3", use_gpu=True) -> pipe
     device = "cuda:0" if torch.cuda.is_available() and use_gpu else "cpu"
     torch_dtype = torch.float16 if torch.cuda.is_available() and use_gpu else torch.float32
 
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(
-        model_name, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
+    model = WhisperForConditionalGeneration.from_pretrained(
+        model_name, torch_dtype=torch_dtype, use_safetensors=True
     )
     model.to(device)
 
-    processor = AutoProcessor.from_pretrained(model_name)
+    processor = WhisperProcessor.from_pretrained(model_name)
     pipe = pipeline(
         "automatic-speech-recognition",
         model=model,
@@ -32,40 +35,54 @@ def get_whisper_pipe(model_name="openai/whisper-large-v3", use_gpu=True) -> pipe
     return pipe
 
 
-def get_whisper_model(model_name="openai/whisper-large-v3", use_gpu=True) -> AutoModelForSpeechSeq2Seq:
+def get_whisper_model(model_name=default_model_name, use_gpu=False) -> WhisperForConditionalGeneration:
     """
     Loads the Whisper model and returns the model instance.
     Args:
         model_name (str): The name of the pre-trained Whisper model to load.
         use_gpu (bool): Whether to use GPU if available.
     Returns:
-        AutoModelForSpeechSeq2Seq: The loaded Whisper model.
+        WhisperForConditionalGeneration: The loaded Whisper model.
     """
     device = "cuda:0" if torch.cuda.is_available() and use_gpu else "cpu"
     torch_dtype = torch.float16 if torch.cuda.is_available() and use_gpu else torch.float32
 
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(
-        model_name, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
+    model = WhisperForConditionalGeneration.from_pretrained(
+        model_name, torch_dtype=torch_dtype, use_safetensors=True
     )
     model.to(device)
 
     return model
 
-def get_whisper_processor(model_name="openai/whisper-large-v3") -> AutoProcessor:
+def get_whisper_processor(model_name=default_model_name) -> WhisperProcessor:
     """
     Loads the Whisper processor and returns the processor instance.
     Args:
         model_name (str): The name of the pre-trained Whisper model to load.
     Returns:
-        AutoProcessor: The loaded Whisper processor.
+        WhisperProcessor: The loaded Whisper processor.
     """
-    processor = AutoProcessor.from_pretrained(model_name)
+    processor = WhisperProcessor.from_pretrained(model_name)
     return processor
 
-def get_whisper_data_collator():
+def get_whisper_tokenizer(model_name=default_model_name) -> WhisperTokenizer:
     """
-    Placeholder for a Whisper-specific data collator.
+    Loads the Whisper tokenizer and returns the tokenizer instance.
+    Args:
+        model_name (str): The name of the pre-trained Whisper model to load.
     Returns:
-        None: Currently not implemented.
+        WhisperTokenizer: The loaded Whisper tokenizer.
     """
-    return None
+    tokenizer = WhisperTokenizer.from_pretrained(model_name)
+    return tokenizer
+
+def get_whisper_feature_extractor(model_name=default_model_name) -> WhisperFeatureExtractor:
+    """
+    Loads the Whisper feature extractor and returns the feature extractor instance.
+    Args:
+        model_name (str): The name of the pre-trained Whisper model to load.
+    Returns:
+        WhisperFeatureExtractor: The loaded Whisper feature extractor.
+    """
+    feature_extractor = WhisperFeatureExtractor.from_pretrained(model_name)
+    return feature_extractor
