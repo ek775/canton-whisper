@@ -3,7 +3,6 @@ from dotenv import load_dotenv
 import os, json, requests
 from typing import Dict, Any, Iterator
 from tqdm import tqdm
-from pprint import pprint
 
 load_dotenv()  # Load environment variables from .env file
 
@@ -111,13 +110,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Load and upload dataset to Hugging Face Hub")
     parser.add_argument("-f", "--file", type=str, default="data/wenetspeech_yue_meta.jsonl",
                         help="Path to the JSONL file containing dataset metadata")
+    parser.add_argument("-o", "--output", type=str, default=None,
+                        help="Name for the output dataset on Hugging Face Hub")
     args = parser.parse_args()
+
+    output_file_name = args.output if args.output else args.file.split("/")[-1].strip(".jsonl")
 
     print("Constructing_dataset...")
     dataset = Dataset.from_generator(lambda: load_data(args.file))
     print("===> Dataset created successfully.")
+
     print("Uploading to Hugging Face Hub...")
     hf_token = os.getenv("HF_TOKEN")
     if hf_token and dataset:
-        dataset.push_to_hub("wenetspeech_yue_sampled", token=hf_token)
+        dataset.push_to_hub("ek775/wenetspeech-yue-luc", token=hf_token)
     print("===> Dataset uploaded successfully.")
