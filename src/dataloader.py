@@ -38,6 +38,9 @@ def format_data(json_obj) -> Dict[str, Any]:
             # Unpack nested dict into parent
             for sub_k, sub_v in v.items():
                 new_obj[sub_k] = sub_v
+        elif isinstance(v, list):
+            # Convert list (including nested lists) to JSON string
+            new_obj[k] = json.dumps(v)
         else:
             new_obj[k] = v
     return new_obj
@@ -102,8 +105,16 @@ def load_data(file="data/wenetspeech_yue_meta.jsonl") -> Iterator[Dict[str, Any]
 
 
 if __name__ == "__main__":
+
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Load and upload dataset to Hugging Face Hub")
+    parser.add_argument("-f", "--file", type=str, default="data/wenetspeech_yue_meta.jsonl",
+                        help="Path to the JSONL file containing dataset metadata")
+    args = parser.parse_args()
+
     print("Constructing_dataset...")
-    dataset = Dataset.from_generator(load_data)
+    dataset = Dataset.from_generator(lambda: load_data(args.file))
     print("===> Dataset created successfully.")
     print("Uploading to Hugging Face Hub...")
     hf_token = os.getenv("HF_TOKEN")
