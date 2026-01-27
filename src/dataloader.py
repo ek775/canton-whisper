@@ -1,8 +1,9 @@
-from datasets import Dataset
+from datasets import Dataset, load_dataset, DatasetDict
 from dotenv import load_dotenv
 import os, json, requests
 from typing import Dict, Any, Iterator
 from tqdm import tqdm
+from src.audio_crawler import crawl_for_audio
 
 load_dotenv()  # Load environment variables from .env file
 
@@ -10,17 +11,20 @@ load_dotenv()  # Load environment variables from .env file
 def get_audio_file(json_obj: Dict[str, Any]) -> bytes:
     """
     Look up the audio "link" in the JSON object, and download the audio file if possible.
+    Uses the audio_crawler module to handle both static HTML and JavaScript-rendered pages.
     """
 
     link = json_obj.get("link")
-    if link:
-        response = requests.get(link)
-        if response.status_code == 200:
-            return response.content  # Return audio file content
-        else:
-            raise Exception(f"Failed to download audio file from {link}")
-    else:
+    if not link:
         raise Exception("No audio link found in the JSON object")
+    
+    # Use the crawler to find and download audio
+    audio_content = crawl_for_audio(link, use_selenium=True)
+    
+    if audio_content:
+        return audio_content
+    else:
+        raise Exception(f"Failed to find or download audio from {link}")
     
 
 def format_data(json_obj) -> Dict[str, Any]:
@@ -102,6 +106,17 @@ def load_data(file="data/wenetspeech_yue_meta.jsonl") -> Iterator[Dict[str, Any]
         yield formatted_obj
 
 
+def get_dataloader(repo, dataset_name, hf_token=None) -> DatasetDict:
+
+    if not hf_token:
+        hf_token = os.getenv("HF_TOKEN")
+
+    dataset = load_dataset(repo, data_files=f"{dataset_name}/train-00000-of-00001.parquet", 
+                           token=hf_token)
+    return dataset
+
+
+
 
 if __name__ == "__main__":
 
@@ -123,5 +138,5 @@ if __name__ == "__main__":
     print("Uploading to Hugging Face Hub...")
     hf_token = os.getenv("HF_TOKEN")
     if hf_token and dataset:
-        dataset.push_to_hub("ek775/wenetspeech-yue-luc", token=hf_token)
+        dataset.push_to_hub("ek775/wenetspeech-yue-luc", config_name=output_file_name, token=hf_token)
     print("===> Dataset uploaded successfully.")

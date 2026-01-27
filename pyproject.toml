@@ -15,6 +15,7 @@ dependencies = [
     "transformers",
     "datasets",
     "evaluate",
+    "soundfile",
     "pandas",
     "numpy",
     "jiwer",
@@ -24,6 +25,8 @@ dependencies = [
     "scikit-learn",
     "python-dotenv",
     "pytest",
+    "beautifulsoup4",
+    "selenium",
 ]
 
 [build-system]
